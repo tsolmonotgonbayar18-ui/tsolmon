@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <title>Breakout Game - Object & Class</title>
+  <style>
+    body {
+      background: #111;
+      text-align: center;
+      color: white;
+      font-family: Arial;
+    }
+    canvas {
+      background: #000;
+      display: block;
+      margin: auto;
+      border: 2px solid #0f0;
+    }
+  </style>
+</head>
+<body>
+
+<h2> Breakout тоглоом</h2>
+<canvas id="game" width="480" height="320"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+/* ====== ДӨРВӨЛЖИН ОБЪЕКТ ====== */
+class Durvuljin {
+  constructor(x, y, orgon, ondor) {
+    this.x = x;
+    this.y = y;
+    this.orgon = orgon;
+    this.ondor = ondor;
+  }
+
+  zurah() {
+    ctx.beginPath();
+    ctx.rect(this.x, this.y, this.orgon, this.ondor);
+    ctx.fillStyle = "#00ff99";
+    ctx.fill();
+    ctx.closePath();
+  }
+}
+
+/* ====== ЦОХИУР ====== */
+class Tsohiur extends Durvuljin {
+  constructor(x, y, orgon, ondor) {
+    super(x, y, orgon, ondor);
+    this.hurdan = 6;
+  }
+
+  hodloh() {
+    if (rightPressed && this.x < canvas.width - this.orgon) {
+      this.x += this.hurdan;
+    }
+    if (leftPressed && this.x > 0) {
+      this.x -= this.hurdan;
+    }
+    this.zurah();
+  }
+}
+
+/* ====== БӨМБӨГ ====== */
+class Bombog {
+  constructor(x, y, radius) {
+    this.x = x;
+    this.y = y;
+    this.radius = radius;
+    this.dx = 2;
+    this.dy = -2;
+  }
+
+  zurah() {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    ctx.fillStyle = "#ff4444";
+    ctx.fill();
+    ctx.closePath();
+  }
+
+  hodloh() {
+    this.x += this.dx;
+    this.y += this.dy;
+    this.zurah();
+  }
+}
+
+/* ====== МЭДЭЭЛЭЛ ====== */
+class Medeelel {
+  constructor(x, y, garchig, too) {
+    this.x = x;
+    this.y = y;
+    this.garchig = garchig;
+    this.too = too;
+  }
+
+  zurah() {
+    ctx.font = "16px Arial";
+    ctx.fillStyle = "#fff";
+    ctx.fillText(this.garchig + ": " + this.too, this.x, this.y);
+  }
+}
+
+/* ====== ТОВЧ ДАРАЛТ ====== */
+let rightPressed = false;
+let leftPressed = false;
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Right" || e.key === "ArrowRight") rightPressed = true;
+  if (e.key === "Left" || e.key === "ArrowLeft") leftPressed = true;
+});
+
+document.addEventListener("keyup", e => {
+  if (e.key === "Right" || e.key === "ArrowRight") rightPressed = false;
+  if (e.key === "Left" || e.key === "ArrowLeft") leftPressed = false;
+});
+
+/* ====== СААД ====== */
+const rowCount = 3;
+const colCount = 5;
+const brickWidth = 75;
+const brickHeight = 20;
+const brickPadding = 10;
+const brickOffsetTop = 30;
+const brickOffsetLeft = 30;
+
+let bricks = [];
+for (let c = 0; c < colCount; c++) {
+  bricks[c] = [];
+  for (let r = 0; r < rowCount; r++) {
+    bricks[c][r] = {
+      x: 0,
+      y: 0,
+      status: 1
+    };
+  }
+}
+
+/* ====== ОБЪЕКТ ҮҮСГЭХ ====== */
+let tsohiur = new Tsohiur(180, 300, 100, 10);
+let bombog = new Bombog(240, 290, 8);
+let score = new Medeelel(10, 20, "Оноо", 0);
+
+/* ====== МӨРГӨЛДӨӨН ====== */
+function collisionDetection() {
+  for (let c = 0; c < colCount; c++) {
+    for (let r = 0; r < rowCount; r++) {
+      let b = bricks[c][r];
+      if (b.status === 1) {
+        if (
+          bombog.x > b.x &&
+          bombog.x < b.x + brickWidth &&
+          bombog.y > b.y &&
+          bombog.y < b.y + brickHeight
+        ) {
+          bombog.dy = -bombog.dy;
+          b.status = 0;
+          score.too++;
+        }
+      }
+    }
+  }
+}
+
+/* ====== СААД ЗУРАХ ====== */
+function drawBricks() {
+  for (let c = 0; c < colCount; c++) {
+    for (let r = 0; r < rowCount; r++) {
+      if (bricks[c][r].status === 1) {
+        let brickX = c * (brickWidth + brickPadding) + brickOffsetLeft;
+        let brickY = r * (brickHeight + brickPadding) + brickOffsetTop;
+        bricks[c][r].x = brickX;
+        bricks[c][r].y = brickY;
+
+        ctx.beginPath();
+        ctx.rect(brickX, brickY, brickWidth, brickHeight);
+        ctx.fillStyle = "#0095DD";
+        ctx.fill();
+        ctx.closePath();
+      }
+    }
+  }
+}
+
+/* ====== ТОГЛООМ ====== */
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  drawBricks();
+  bombog.hodloh();
+  tsohiur.hodloh();
+  score.zurah();
+  collisionDetection();
+
+  // Хана
+  if (bombog.x + bombog.dx > canvas.width - bombog.radius || bombog.x + bombog.dx < bombog.radius) {
+    bombog.dx = -bombog.dx;
+  }
+  if (bombog.y + bombog.dy < bombog.radius) {
+    bombog.dy = -bombog.dy;
+  }
+  // Доош унавал
+  else if (bombog.y + bombog.dy > canvas.height - bombog.radius) {
+    if (
+      bombog.x > tsohiur.x &&
+      bombog.x < tsohiur.x + tsohiur.orgon
+    ) {
+      bombog.dy = -bombog.dy;
+    } else {
+      alert(" Game Over");
+      document.location.reload();
+    }
+  }
+
+  requestAnimationFrame(draw);
+}
+
+draw(); 
+</script>
+
+</body>
+</html>
